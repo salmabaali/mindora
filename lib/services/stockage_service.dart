@@ -4,10 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/cours.dart';
 import '../models/travail.dart';
+import '../models/session.dart';
 
 // Service qui sauvegarde et charge les données de l'application
 class StockageService {
-  
+  // ----- Cours -----
 
   static Future<List<Cours>> chargerCours() async {
     final prefs = await SharedPreferences.getInstance();
@@ -39,5 +40,22 @@ class StockageService {
     final prefs = await SharedPreferences.getInstance();
     final texte = jsonEncode(listeTravaux.map((t) => t.toMap()).toList());
     await prefs.setString('travaux', texte);
+  }
+
+  // ----- Sessions -----
+
+  static Future<List<Session>> chargerSessions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final texte = prefs.getString('sessions');
+    if (texte == null) return [];
+
+    final List liste = jsonDecode(texte);
+    return liste.map((e) => Session.fromMap(e)).toList();
+  }
+
+  static Future<void> sauvegarderSessions(List<Session> listeSessions) async {
+    final prefs = await SharedPreferences.getInstance();
+    final texte = jsonEncode(listeSessions.map((s) => s.toMap()).toList());
+    await prefs.setString('sessions', texte);
   }
 }
