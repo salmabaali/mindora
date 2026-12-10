@@ -15,6 +15,7 @@ class EcranCours extends StatefulWidget {
 
 class _EcranCoursState extends State<EcranCours> {
   List<Cours> listeCours = [];
+  String recherche = '';
 
   @override
   void initState() {
@@ -41,6 +42,11 @@ class _EcranCoursState extends State<EcranCours> {
 
   @override
   Widget build(BuildContext context) {
+    // Garde seulement les cours qui contiennent le texte recherché
+    final coursFiltres = listeCours
+        .where((c) => c.nom.toLowerCase().contains(recherche.toLowerCase()))
+        .toList();
+
     return Padding(
       padding: EdgeInsets.all(20),
       child: Column(
@@ -55,48 +61,72 @@ class _EcranCoursState extends State<EcranCours> {
             '${listeCours.length} cours • Progression moyenne ${progressionMoyenne()} %',
             style: TextStyle(color: AppCouleurs.gris),
           ),
-          SizedBox(height: 20),
+          SizedBox(height: 16),
+
+          // Barre de recherche
+          TextField(
+            decoration: InputDecoration(
+              hintText: 'Rechercher un cours...',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (valeur) {
+              setState(() {
+                recherche = valeur;
+              });
+            },
+          ),
+          SizedBox(height: 16),
 
           // Liste des cours
           Expanded(
-            child: ListView.builder(
-              itemCount: listeCours.length,
-              itemBuilder: (context, index) {
-                final cours = listeCours[index];
-                return Carte(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        cours.nom,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+            child: coursFiltres.isEmpty
+                ? Center(
+                    child: Text(
+                      'Aucun cours trouvé',
+                      style: TextStyle(color: AppCouleurs.gris),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: coursFiltres.length,
+                    itemBuilder: (context, index) {
+                      final cours = coursFiltres[index];
+                      return Carte(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              cours.nom,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              '${cours.horaire} • ${cours.salle}',
+                              style: TextStyle(
+                                color: AppCouleurs.gris,
+                                fontSize: 13,
+                              ),
+                            ),
+                            SizedBox(height: 12),
+                            BarreProgression(pourcentage: cours.progression),
+                            SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'Continuer →',
+                                style: TextStyle(
+                                  color: AppCouleurs.violet,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        '${cours.horaire} • ${cours.salle}',
-                        style: TextStyle(color: AppCouleurs.gris, fontSize: 13),
-                      ),
-                      SizedBox(height: 12),
-                      BarreProgression(pourcentage: cours.progression),
-                      SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          'Continuer →',
-                          style: TextStyle(
-                            color: AppCouleurs.violet,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
