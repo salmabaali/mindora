@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/cours.dart';
 import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
@@ -44,9 +45,8 @@ class _EcranCoursState extends State<EcranCours> {
       await StockageService.sauvegarderCours(listeCours);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Cours ajouté')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Cours ajouté')));
     }
   }
 
@@ -54,7 +54,9 @@ class _EcranCoursState extends State<EcranCours> {
   Future<void> modifierCours(Cours cours) async {
     final coursModifie = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => EcranFormulaireCours(cours: cours)),
+      MaterialPageRoute(
+        builder: (context) => EcranFormulaireCours(cours: cours),
+      ),
     );
 
     if (coursModifie != null) {
@@ -65,9 +67,8 @@ class _EcranCoursState extends State<EcranCours> {
       await StockageService.sauvegarderCours(listeCours);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Cours modifié')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Cours modifié')));
     }
   }
 
@@ -98,9 +99,8 @@ class _EcranCoursState extends State<EcranCours> {
       await StockageService.sauvegarderCours(listeCours);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Cours supprimé')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Cours supprimé')));
     }
   }
 
@@ -119,3 +119,120 @@ class _EcranCoursState extends State<EcranCours> {
     // Garde seulement les cours qui contiennent le texte recherché
     final coursFiltres = listeCours
         .where((c) => c.nom.toLowerCase().contains(recherche.toLowerCase()))
+        .toList();
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppCouleurs.violet,
+        foregroundColor: Colors.white,
+        onPressed: ajouterCours,
+        child: Icon(Icons.add),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Mes cours',
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 6),
+            Text(
+              '${listeCours.length} cours • Progression moyenne ${progressionMoyenne()} %',
+              style: TextStyle(color: AppCouleurs.gris),
+            ),
+            SizedBox(height: 16),
+
+            // Barre de recherche
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Rechercher un cours...',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (valeur) {
+                setState(() {
+                  recherche = valeur;
+                });
+              },
+            ),
+            SizedBox(height: 16),
+
+            // Liste des cours
+            Expanded(
+              child: coursFiltres.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Aucun cours trouvé',
+                        style: TextStyle(color: AppCouleurs.gris),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: coursFiltres.length,
+                      itemBuilder: (context, index) {
+                        final cours = coursFiltres[index];
+                        return Carte(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      cours.nom,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.edit_outlined,
+                                      color: AppCouleurs.gris,
+                                    ),
+                                    tooltip: 'Modifier',
+                                    onPressed: () => modifierCours(cours),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      color: Colors.red,
+                                    ),
+                                    tooltip: 'Supprimer',
+                                    onPressed: () => supprimerCours(cours),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                '${cours.horaire} • ${cours.salle}',
+                                style: TextStyle(
+                                  color: AppCouleurs.gris,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              SizedBox(height: 12),
+                              BarreProgression(pourcentage: cours.progression),
+                              SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  'Continuer →',
+                                  style: TextStyle(
+                                    color: AppCouleurs.violet,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
