@@ -50,6 +50,27 @@ class _EcranCoursState extends State<EcranCours> {
     }
   }
 
+  // Ouvre le formulaire rempli et remplace le cours modifié
+  Future<void> modifierCours(Cours cours) async {
+    final coursModifie = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => EcranFormulaireCours(cours: cours)),
+    );
+
+    if (coursModifie != null) {
+      setState(() {
+        int index = listeCours.indexWhere((c) => c.id == cours.id);
+        listeCours[index] = coursModifie;
+      });
+      await StockageService.sauvegarderCours(listeCours);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Cours modifié')),
+      );
+    }
+  }
+
   // Calcule la progression moyenne de tous les cours
   int progressionMoyenne() {
     if (listeCours.isEmpty) return 0;
@@ -121,11 +142,21 @@ class _EcranCoursState extends State<EcranCours> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                cours.nom,
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      cours.nom,
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(Icons.edit_outlined, color: AppCouleurs.gris),
+                                    tooltip: 'Modifier',
+                                    onPressed: () => modifierCours(cours),
+                                  ),
+                                ],
                               ),
-                              SizedBox(height: 4),
                               Text(
                                 '${cours.horaire} • ${cours.salle}',
                                 style: TextStyle(color: AppCouleurs.gris, fontSize: 13),
