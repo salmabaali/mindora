@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
 import 'theme/app_theme.dart';
+import 'screens/navigation_principale.dart';
 
 void main() {
   runApp(const MainApp());
@@ -15,7 +15,7 @@ class MainApp extends StatelessWidget {
       title: 'MINDORA',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
-      home: Scaffold(body: Center(child: Text('MINDORA'))),
+      home: NavigationPrincipale(),
     );
   }
 }
