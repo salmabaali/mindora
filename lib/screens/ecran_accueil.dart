@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/objectif.dart';
+import '../models/travail.dart';
 import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
@@ -15,6 +16,7 @@ class EcranAccueil extends StatefulWidget {
 
 class _EcranAccueilState extends State<EcranAccueil> {
   List<Objectif> listeObjectifs = [];
+  List<Travail> listeTravaux = [];
 
   @override
   void initState() {
@@ -25,8 +27,10 @@ class _EcranAccueilState extends State<EcranAccueil> {
   // Charge les données sauvegardées
   Future<void> chargerDonnees() async {
     final objectifs = await StockageService.chargerObjectifs();
+    final travaux = await StockageService.chargerTravaux();
     setState(() {
       listeObjectifs = objectifs;
+      listeTravaux = travaux;
     });
   }
 
@@ -39,6 +43,11 @@ class _EcranAccueilState extends State<EcranAccueil> {
 
   @override
   Widget build(BuildContext context) {
+    // Seulement les travaux qui ne sont pas terminés
+    final tachesDuJour = listeTravaux
+        .where((t) => t.statut != 'Terminé')
+        .toList();
+
     return SingleChildScrollView(
       padding: EdgeInsets.all(20),
       child: Column(
@@ -64,6 +73,48 @@ class _EcranAccueilState extends State<EcranAccueil> {
             style: TextStyle(color: AppCouleurs.gris),
           ),
           SizedBox(height: 24),
+
+          // Tâches du jour
+          Carte(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tâches du jour',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                SizedBox(height: 10),
+                if (tachesDuJour.isEmpty)
+                  Text(
+                    'Aucune tâche pour aujourd’hui 🎉',
+                    style: TextStyle(color: AppCouleurs.gris),
+                  ),
+                for (var travail in tachesDuJour)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.radio_button_unchecked,
+                          size: 18,
+                          color: AppCouleurs.violet,
+                        ),
+                        SizedBox(width: 8),
+                        Text(travail.titre),
+                        Spacer(),
+                        Text(
+                          travail.statut,
+                          style: TextStyle(
+                            color: AppCouleurs.gris,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
 
           // Progression de la semaine
           Carte(
