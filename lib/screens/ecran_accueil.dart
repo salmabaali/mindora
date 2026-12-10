@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../models/cours.dart';
 import '../models/objectif.dart';
+import '../models/session.dart';
 import '../models/travail.dart';
 import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
@@ -17,6 +19,8 @@ class EcranAccueil extends StatefulWidget {
 class _EcranAccueilState extends State<EcranAccueil> {
   List<Objectif> listeObjectifs = [];
   List<Travail> listeTravaux = [];
+  List<Cours> listeCours = [];
+  List<Session> listeSessions = [];
 
   @override
   void initState() {
@@ -28,9 +32,13 @@ class _EcranAccueilState extends State<EcranAccueil> {
   Future<void> chargerDonnees() async {
     final objectifs = await StockageService.chargerObjectifs();
     final travaux = await StockageService.chargerTravaux();
+    final cours = await StockageService.chargerCours();
+    final sessions = await StockageService.chargerSessions();
     setState(() {
       listeObjectifs = objectifs;
       listeTravaux = travaux;
+      listeCours = cours;
+      listeSessions = sessions;
     });
   }
 
@@ -41,12 +49,35 @@ class _EcranAccueilState extends State<EcranAccueil> {
     return (termines * 100 / listeObjectifs.length).round();
   }
 
+  // Retourne la prochaine session non terminée
+  Session? prochaineSession() {
+    final aVenir = listeSessions.where((s) => !s.terminee).toList();
+    if (aVenir.isEmpty) return null;
+    aVenir.sort((a, b) => a.date.compareTo(b.date));
+    return aVenir.first;
+  }
+
+  // Trouve le nom d'un cours à partir de son id
+  String nomDuCours(String coursId) {
+    for (var c in listeCours) {
+      if (c.id == coursId) return c.nom;
+    }
+    return 'Cours inconnu';
+  }
+
+  // Formate une heure comme dans le prototype (10 h 00)
+  String formaterHeure(DateTime date) {
+    String minutes = date.minute.toString().padLeft(2, '0');
+    return '${date.hour} h $minutes';
+  }
+
   @override
   Widget build(BuildContext context) {
     // Seulement les travaux qui ne sont pas terminés
     final tachesDuJour = listeTravaux
         .where((t) => t.statut != 'Terminé')
         .toList();
+    final session = prochaineSession();
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(20),
@@ -128,6 +159,58 @@ class _EcranAccueilState extends State<EcranAccueil> {
                 SizedBox(height: 12),
                 BarreProgression(pourcentage: calculerProgression()),
               ],
+            ),
+          ),
+
+          // Prochain cours (carte violette comme dans le prototype)
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppCouleurs.violet,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Prochain cours',
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                SizedBox(height: 6),
+                if (session == null)
+                  Text(
+                    'Aucune session planifiée',
+                    style: TextStyle(color: Colors.white, fontSize: 16),
+                  )
+                else ...[
+                  Text(
+                    nomDuCours(session.coursId),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '${formaterHeure(session.date)} • ${session.duree} min • ${session.objectif}',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          SizedBox(height: 14),
+
+          // Recommandation du jour
+          Text(
+            tachesDuJour.isEmpty
+                ? 'Recommandation du jour : planifie ta prochaine révision'
+                : 'Recommandation du jour : ${tachesDuJour.first.titre}',
+            style: TextStyle(
+              color: AppCouleurs.gris,
+              fontStyle: FontStyle.italic,
             ),
           ),
         ],
