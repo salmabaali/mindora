@@ -73,4 +73,49 @@ class _EcranCoursState extends State<EcranCours> {
 
   // Demande une confirmation puis supprime le cours
   Future<void> supprimerCours(Cours cours) async {
-    final confirmation = await
+    final confirmation = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Supprimer le cours'),
+        content: Text('Voulez-vous vraiment supprimer « ${cours.nom} » ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Supprimer', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmation == true) {
+      setState(() {
+        listeCours.removeWhere((c) => c.id == cours.id);
+      });
+      await StockageService.sauvegarderCours(listeCours);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Cours supprimé')),
+      );
+    }
+  }
+
+  // Calcule la progression moyenne de tous les cours
+  int progressionMoyenne() {
+    if (listeCours.isEmpty) return 0;
+    int total = 0;
+    for (var c in listeCours) {
+      total += c.progression;
+    }
+    return (total / listeCours.length).round();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Garde seulement les cours qui contiennent le texte recherché
+    final coursFiltres = listeCours
+        .where((c) => c.nom.toLowerCase().contains(recherche.toLowerCase()))
