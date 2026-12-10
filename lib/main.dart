@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+
 import 'theme/app_theme.dart';
 import 'screens/navigation_principale.dart';
+import 'services/stockage_service.dart';
 
-void main() {
+void main() async {
+  // Nécessaire avant d'utiliser shared_preferences
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Crée les données d'exemple au premier lancement
+  await StockageService.initialiserDonnees();
+
   runApp(const MainApp());
 }
 
