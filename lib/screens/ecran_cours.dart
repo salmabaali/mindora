@@ -6,6 +6,7 @@ import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
 import '../widgets/barre_progression.dart';
 import 'ecran_formulaire_cours.dart';
+import 'ecran_detail_cours.dart';
 
 class EcranCours extends StatefulWidget {
   const EcranCours({super.key});
@@ -104,6 +105,14 @@ class _EcranCoursState extends State<EcranCours> {
     }
   }
 
+  // Ouvre l'écran de détail du cours choisi
+  void ouvrirDetail(Cours cours) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => EcranDetailCours(cours: cours)),
+    );
+  }
+
   // Calcule la progression moyenne de tous les cours
   int progressionMoyenne() {
     if (listeCours.isEmpty) return 0;
@@ -172,6 +181,7 @@ class _EcranCoursState extends State<EcranCours> {
                       itemBuilder: (context, index) {
                         final cours = coursFiltres[index];
                         return Carte(
+                          onTap: () => ouvrirDetail(cours),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
