@@ -38,6 +38,85 @@ class _EcranObjectifsState extends State<EcranObjectifs> {
     await StockageService.sauvegarderObjectifs(listeObjectifs);
   }
 
+  // Ouvre une fenêtre pour ajouter un objectif
+  Future<void> ajouterObjectif() async {
+    final titreController = TextEditingController();
+    DateTime echeance = DateTime.now().add(Duration(days: 7));
+
+    final ajoute = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              title: Text('Nouvel objectif'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titreController,
+                    decoration: InputDecoration(
+                      hintText: 'Ex. : Réviser le chapitre 3',
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    icon: Icon(Icons.calendar_today, size: 18),
+                    label: Text('Échéance : ${formaterDate(echeance)}'),
+                    onPressed: () async {
+                      final resultat = await showDatePicker(
+                        context: context,
+                        initialDate: echeance,
+                        firstDate: DateTime(2026),
+                        lastDate: DateTime(2028),
+                      );
+                      if (resultat != null) {
+                        setStateDialog(() {
+                          echeance = resultat;
+                        });
+                      }
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text('Annuler'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (titreController.text.isNotEmpty) {
+                      Navigator.pop(context, true);
+                    }
+                  },
+                  child: Text('Ajouter'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (ajoute == true) {
+      setState(() {
+        listeObjectifs.add(
+          Objectif(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            titre: titreController.text,
+            echeance: echeance,
+          ),
+        );
+      });
+      await StockageService.sauvegarderObjectifs(listeObjectifs);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Objectif ajouté')));
+    }
+  }
+
   int nombreTermines() {
     return listeObjectifs.where((o) => o.termine).length;
   }
@@ -69,6 +148,12 @@ class _EcranObjectifsState extends State<EcranObjectifs> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Mes objectifs')),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppCouleurs.violet,
+        foregroundColor: Colors.white,
+        onPressed: ajouterObjectif,
+        child: Icon(Icons.add),
+      ),
       body: ListView(
         padding: EdgeInsets.all(20),
         children: [
