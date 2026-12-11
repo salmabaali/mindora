@@ -5,91 +5,70 @@ import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
 import 'ecran_formulaire_travail.dart';
+import 'ecran_detail_travail.dart';
 
-// Écran qui affiche le détail d'un travail
-class EcranDetailTravail extends StatefulWidget {
-  final Travail travail;
-
-  const EcranDetailTravail({super.key, required this.travail});
+// Écran qui affiche la liste des travaux avec des filtres
+class EcranTravaux extends StatefulWidget {
+  const EcranTravaux({super.key});
 
   @override
-  State<EcranDetailTravail> createState() => _EcranDetailTravailState();
+  State<EcranTravaux> createState() => _EcranTravauxState();
 }
 
-class _EcranDetailTravailState extends State<EcranDetailTravail> {
-  late Travail travail;
+class _EcranTravauxState extends State<EcranTravaux> {
+  List<Travail> listeTravaux = [];
+  String filtre = 'Tous';
+
+  final List<String> filtres = ['Tous', 'En cours', 'Terminé', 'À faire'];
 
   @override
   void initState() {
     super.initState();
-    travail = widget.travail;
+    chargerTravaux();
   }
 
-  // Remplace le travail dans la liste sauvegardée
-  Future<void> sauvegarder() async {
-    final liste = await StockageService.chargerTravaux();
-    int index = liste.indexWhere((t) => t.id == travail.id);
-    if (index != -1) {
-      liste[index] = travail;
-      await StockageService.sauvegarderTravaux(liste);
-    }
-  }
-
-  Future<void> marquerTermine() async {
+  Future<void> chargerTravaux() async {
+    final travaux = await StockageService.chargerTravaux();
     setState(() {
-      travail.statut = 'Terminé';
+      listeTravaux = travaux;
     });
-    await sauvegarder();
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Travail marqué comme terminé')));
   }
 
-  Future<void> modifier() async {
-    final travailModifie = await Navigator.push(
+  // Ouvre le formulaire et ajoute le nouveau travail
+  Future<void> ajouterTravail() async {
+    final nouveauTravail = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => EcranFormulaireTravail(travail: travail),
-      ),
+      MaterialPageRoute(builder: (context) => EcranFormulaireTravail()),
     );
 
-    if (travailModifie != null) {
+    if (nouveauTravail != null) {
       setState(() {
-        travail = travailModifie;
+        listeTravaux.add(nouveauTravail);
       });
-      await sauvegarder();
-    }
-  }
-
-  // Demande une confirmation puis supprime le travail
-  Future<void> supprimer() async {
-    final confirmation = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Supprimer le travail'),
-        content: Text('Voulez-vous vraiment supprimer « ${travail.titre} » ?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('Supprimer', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmation == true) {
-      final liste = await StockageService.chargerTravaux();
-      liste.removeWhere((t) => t.id == travail.id);
-      await StockageService.sauvegarderTravaux(liste);
+      await StockageService.sauvegarderTravaux(listeTravaux);
 
       if (!mounted) return;
-      Navigator.pop(context);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Travail ajouté')));
     }
+  }
+
+  // Ouvre le détail puis recharge la liste au retour
+  Future<void> ouvrirDetail(Travail travail) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EcranDetailTravail(travail: travail),
+      ),
+    );
+    chargerTravaux();
+  }
+
+  // Couleur selon le statut du travail
+  Color couleurStatut(String statut) {
+    if (statut == 'Terminé') return Colors.green;
+    if (statut == 'En cours') return Colors.orange;
+    return AppCouleurs.violet;
   }
 
   String formaterDate(DateTime d) {
@@ -107,143 +86,116 @@ class _EcranDetailTravailState extends State<EcranDetailTravail> {
       'novembre',
       'décembre',
     ];
-    return '${d.day} ${mois[d.month - 1]} ${d.year}';
-  }
-
-  // Ligne d'étape avec une coche
-  Widget etape(String texte, bool faite) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Icon(
-            faite ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: faite ? Colors.green : AppCouleurs.gris,
-            size: 20,
-          ),
-          SizedBox(width: 10),
-          Text(texte),
-        ],
-      ),
-    );
+    return '${d.day} ${mois[d.month - 1]}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final estTermine = travail.statut == 'Terminé';
-    final estEnRetard =
-        !estTermine && travail.dateLimite.isBefore(DateTime.now());
+    // Applique le filtre choisi
+    final travauxFiltres = filtre == 'Tous'
+        ? listeTravaux
+        : listeTravaux.where((t) => t.statut == filtre).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Détail du travail'),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.edit_outlined),
-            tooltip: 'Modifier',
-            onPressed: modifier,
-          ),
-          IconButton(
-            icon: Icon(Icons.delete_outline, color: Colors.red),
-            tooltip: 'Supprimer',
-            onPressed: supprimer,
-          ),
-        ],
+      appBar: AppBar(title: Text('Mes travaux')),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppCouleurs.violet,
+        foregroundColor: Colors.white,
+        onPressed: ajouterTravail,
+        child: Icon(Icons.add),
       ),
-      body: SingleChildScrollView(
+      body: Padding(
         padding: EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Titre et statut
-            Carte(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      travail.titre,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+            // Filtres
+            Wrap(
+              spacing: 8,
+              children: filtres.map((f) {
+                return ChoiceChip(
+                  label: Text(f),
+                  selected: filtre == f,
+                  selectedColor: AppCouleurs.violetClair,
+                  onSelected: (_) {
+                    setState(() {
+                      filtre = f;
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+            SizedBox(height: 16),
+
+            // Liste des travaux
+            Expanded(
+              child: travauxFiltres.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Aucun travail',
+                        style: TextStyle(color: AppCouleurs.gris),
                       ),
+                    )
+                  : ListView.builder(
+                      itemCount: travauxFiltres.length,
+                      itemBuilder: (context, index) {
+                        final travail = travauxFiltres[index];
+                        return Carte(
+                          onTap: () => ouvrirDetail(travail),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      travail.titre,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    SizedBox(height: 4),
+                                    Text(
+                                      'Date limite : ${formaterDate(travail.dateLimite)}',
+                                      style: TextStyle(
+                                        color: AppCouleurs.gris,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: couleurStatut(travail.statut)
+                                      .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  travail.statut,
+                                  style: TextStyle(
+                                    color: couleurStatut(travail.statut),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 6),
+                              Icon(
+                                Icons.chevron_right,
+                                color: AppCouleurs.gris,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  ),
-                  Text(
-                    travail.statut,
-                    style: TextStyle(
-                      color: estTermine ? Colors.green : AppCouleurs.violet,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
             ),
-
-            // Consignes
-            Carte(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Consignes',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 6),
-                  Text(
-                    travail.consignes,
-                    style: TextStyle(color: AppCouleurs.gris),
-                  ),
-                ],
-              ),
-            ),
-
-            // Date limite
-            Carte(
-              child: Row(
-                children: [
-                  Icon(Icons.event, color: AppCouleurs.violet),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Date limite : ${formaterDate(travail.dateLimite)}',
-                    ),
-                  ),
-                  Text(
-                    estTermine
-                        ? 'Remis'
-                        : (estEnRetard ? 'En retard' : 'À venir'),
-                    style: TextStyle(
-                      color: estEnRetard ? Colors.red : AppCouleurs.gris,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Étapes
-            Carte(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Étapes', style: TextStyle(fontWeight: FontWeight.bold)),
-                  SizedBox(height: 10),
-                  etape('Lire les consignes', travail.statut != 'À faire'),
-                  etape('Réaliser le travail', estTermine),
-                  etape('Remettre', estTermine),
-                ],
-              ),
-            ),
-            SizedBox(height: 10),
-
-            if (!estTermine)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: marquerTermine,
-                  child: Text('Marquer Terminé →'),
-                ),
-              ),
           ],
         ),
       ),
