@@ -6,6 +6,7 @@ import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
 import 'ecran_planifier_session.dart';
+import 'ecran_mode_etude.dart';
 
 class EcranCalendrier extends StatefulWidget {
   const EcranCalendrier({super.key});
@@ -65,6 +66,26 @@ class _EcranCalendrierState extends State<EcranCalendrier> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Session planifiée')));
+    }
+  }
+
+  // Ouvre le mode étude et marque la session comme terminée au retour
+  Future<void> ouvrirModeEtude(Session session) async {
+    final terminee = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EcranModeEtude(
+          session: session,
+          nomCours: nomDuCours(session.coursId),
+        ),
+      ),
+    );
+
+    if (terminee == true) {
+      setState(() {
+        session.terminee = true;
+      });
+      await StockageService.sauvegarderSessions(listeSessions);
     }
   }
 
@@ -238,9 +259,13 @@ class _EcranCalendrierState extends State<EcranCalendrier> {
             ),
           for (var session in sessionsTriees)
             Carte(
+              onTap: () => ouvrirModeEtude(session),
               child: Row(
                 children: [
-                  Icon(Icons.event_note, color: AppCouleurs.violet),
+                  Icon(
+                    session.terminee ? Icons.check_circle : Icons.event_note,
+                    color: session.terminee ? Colors.green : AppCouleurs.violet,
+                  ),
                   SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -261,6 +286,7 @@ class _EcranCalendrierState extends State<EcranCalendrier> {
                       ],
                     ),
                   ),
+                  Icon(Icons.chevron_right, color: AppCouleurs.gris),
                 ],
               ),
             ),

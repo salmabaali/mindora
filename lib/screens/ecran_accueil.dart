@@ -1,39 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../models/cours.dart';
+import '../models/objectif.dart';
 import '../models/session.dart';
+import '../models/travail.dart';
 import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
-import 'ecran_planifier_session.dart';
-import 'ecran_mode_etude.dart';
+import '../widgets/barre_progression.dart';
 
-class EcranCalendrier extends StatefulWidget {
-  const EcranCalendrier({super.key});
+class EcranAccueil extends StatefulWidget {
+  const EcranAccueil({super.key});
 
   @override
-  State<EcranCalendrier> createState() => _EcranCalendrierState();
+  State<EcranAccueil> createState() => _EcranAccueilState();
 }
 
-class _EcranCalendrierState extends State<EcranCalendrier> {
-  List<Session> listeSessions = [];
+class _EcranAccueilState extends State<EcranAccueil> {
+  List<Objectif> listeObjectifs = [];
+  List<Travail> listeTravaux = [];
   List<Cours> listeCours = [];
-  DateTime moisAffiche = DateTime(DateTime.now().year, DateTime.now().month);
-
-  final List<String> nomsMois = [
-    'Janvier',
-    'Février',
-    'Mars',
-    'Avril',
-    'Mai',
-    'Juin',
-    'Juillet',
-    'Août',
-    'Septembre',
-    'Octobre',
-    'Novembre',
-    'Décembre',
-  ];
+  List<Session> listeSessions = [];
 
   @override
   void initState() {
@@ -41,52 +28,33 @@ class _EcranCalendrierState extends State<EcranCalendrier> {
     chargerDonnees();
   }
 
+  // Charge les données sauvegardées
   Future<void> chargerDonnees() async {
-    final sessions = await StockageService.chargerSessions();
+    final objectifs = await StockageService.chargerObjectifs();
+    final travaux = await StockageService.chargerTravaux();
     final cours = await StockageService.chargerCours();
+    final sessions = await StockageService.chargerSessions();
     setState(() {
-      listeSessions = sessions;
+      listeObjectifs = objectifs;
+      listeTravaux = travaux;
       listeCours = cours;
+      listeSessions = sessions;
     });
   }
 
-  // Ouvre le formulaire et ajoute la nouvelle session
-  Future<void> ajouterSession() async {
-    final nouvelleSession = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => EcranPlanifierSession()),
-    );
-
-    if (nouvelleSession != null) {
-      setState(() {
-        listeSessions.add(nouvelleSession);
-      });
-      await StockageService.sauvegarderSessions(listeSessions);
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Session planifiée')));
-    }
+  // Calcule le pourcentage d'objectifs terminés
+  int calculerProgression() {
+    if (listeObjectifs.isEmpty) return 0;
+    int termines = listeObjectifs.where((o) => o.termine).length;
+    return (termines * 100 / listeObjectifs.length).round();
   }
 
-  // Ouvre le mode étude et marque la session comme terminée au retour
-  Future<void> ouvrirModeEtude(Session session) async {
-    final terminee = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => EcranModeEtude(
-          session: session,
-          nomCours: nomDuCours(session.coursId),
-        ),
-      ),
-    );
-
-    if (terminee == true) {
-      setState(() {
-        session.terminee = true;
-      });
-      await StockageService.sauvegarderSessions(listeSessions);
-    }
+  // Retourne la prochaine session non terminée
+  Session? prochaineSession() {
+    final aVenir = listeSessions.where((s) => !s.terminee).toList();
+    if (aVenir.isEmpty) return null;
+    aVenir.sort((a, b) => a.date.compareTo(b.date));
+    return aVenir.first;
   }
 
   // Trouve le nom d'un cours à partir de son id
@@ -94,202 +62,157 @@ class _EcranCalendrierState extends State<EcranCalendrier> {
     for (var c in listeCours) {
       if (c.id == coursId) return c.nom;
     }
-    return 'Cours supprimé';
+    return 'Cours inconnu';
   }
 
-  // Vérifie si une session est prévue ce jour-là
-  bool aUneSession(DateTime jour) {
-    return listeSessions.any(
-      (s) =>
-          s.date.year == jour.year &&
-          s.date.month == jour.month &&
-          s.date.day == jour.day,
-    );
-  }
-
-  void changerMois(int decalage) {
-    setState(() {
-      moisAffiche = DateTime(moisAffiche.year, moisAffiche.month + decalage);
-    });
-  }
-
-  String formaterSession(Session s) {
-    String minutes = s.date.minute.toString().padLeft(2, '0');
-    return '${s.date.day}/${s.date.month} • ${s.date.hour} h $minutes';
-  }
-
-  // Construit la grille des jours du mois
-  Widget grilleDuMois() {
-    final premierJour = DateTime(moisAffiche.year, moisAffiche.month, 1);
-    final nbJours = DateTime(moisAffiche.year, moisAffiche.month + 1, 0).day;
-    final decalage = premierJour.weekday - 1; // lundi = 0
-    final aujourdhui = DateTime.now();
-
-    List<Widget> cases = [];
-    for (var nom in ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']) {
-      cases.add(
-        Center(
-          child: Text(
-            nom,
-            style: TextStyle(color: AppCouleurs.gris, fontSize: 12),
-          ),
-        ),
-      );
-    }
-    for (int i = 0; i < decalage; i++) {
-      cases.add(SizedBox());
-    }
-    for (int jour = 1; jour <= nbJours; jour++) {
-      final date = DateTime(moisAffiche.year, moisAffiche.month, jour);
-      final estAujourdhui =
-          date.year == aujourdhui.year &&
-          date.month == aujourdhui.month &&
-          date.day == aujourdhui.day;
-
-      cases.add(
-        Container(
-          margin: EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: estAujourdhui ? AppCouleurs.violet : Colors.transparent,
-            shape: BoxShape.circle,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                '$jour',
-                style: TextStyle(
-                  color: estAujourdhui ? Colors.white : AppCouleurs.texte,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (aUneSession(date))
-                Container(
-                  width: 5,
-                  height: 5,
-                  margin: EdgeInsets.only(top: 2),
-                  decoration: BoxDecoration(
-                    color: estAujourdhui ? Colors.white : AppCouleurs.violet,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return GridView.count(
-      crossAxisCount: 7,
-      shrinkWrap: true,
-      physics: NeverScrollableScrollPhysics(),
-      children: cases,
-    );
+  // Formate une heure comme dans le prototype (10 h 00)
+  String formaterHeure(DateTime date) {
+    String minutes = date.minute.toString().padLeft(2, '0');
+    return '${date.hour} h $minutes';
   }
 
   @override
   Widget build(BuildContext context) {
-    // Sessions triées par date
-    final sessionsTriees = List<Session>.from(listeSessions);
-    sessionsTriees.sort((a, b) => a.date.compareTo(b.date));
+    // Seulement les travaux qui ne sont pas terminés
+    final tachesDuJour = listeTravaux
+        .where((t) => t.statut != 'Terminé')
+        .toList();
+    final session = prochaineSession();
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Mon calendrier',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-                ),
-              ),
-              ElevatedButton(
-                onPressed: ajouterSession,
-                child: Text('+ Ajouter'),
-              ),
-            ],
+          Text(
+            'MINDORA',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: AppCouleurs.violet,
+              letterSpacing: 2,
+            ),
           ),
-          SizedBox(height: 16),
+          SizedBox(height: 20),
+          Text(
+            'Bonjour ! 👋\nPrête à organiser ta journée ?',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Avance à ton rythme, un objectif à la fois.',
+            style: TextStyle(color: AppCouleurs.gris),
+          ),
+          SizedBox(height: 24),
 
-          // Calendrier du mois
+          // Tâches du jour
           Carte(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      icon: Icon(Icons.chevron_left),
-                      onPressed: () => changerMois(-1),
-                    ),
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                          '${nomsMois[moisAffiche.month - 1]} ${moisAffiche.year}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.chevron_right),
-                      onPressed: () => changerMois(1),
-                    ),
-                  ],
+                Text(
+                  'Tâches du jour',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
-                grilleDuMois(),
-              ],
-            ),
-          ),
-
-          // Prochains événements
-          Text(
-            'Prochains événements',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 10),
-          if (sessionsTriees.isEmpty)
-            Text(
-              'Aucune session planifiée',
-              style: TextStyle(color: AppCouleurs.gris),
-            ),
-          for (var session in sessionsTriees)
-            Carte(
-              onTap: () => ouvrirModeEtude(session),
-              child: Row(
-                children: [
-                  Icon(
-                    session.terminee ? Icons.check_circle : Icons.event_note,
-                    color: session.terminee ? Colors.green : AppCouleurs.violet,
+                SizedBox(height: 10),
+                if (tachesDuJour.isEmpty)
+                  Text(
+                    'Aucune tâche pour aujourd’hui 🎉',
+                    style: TextStyle(color: AppCouleurs.gris),
                   ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                for (var travail in tachesDuJour)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 6),
+                    child: Row(
                       children: [
-                        Text(
-                          nomDuCours(session.coursId),
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        Icon(
+                          Icons.radio_button_unchecked,
+                          size: 18,
+                          color: AppCouleurs.violet,
                         ),
-                        SizedBox(height: 2),
+                        SizedBox(width: 8),
+                        Text(travail.titre),
+                        Spacer(),
                         Text(
-                          '${formaterSession(session)} • ${session.duree} min • ${session.objectif}',
+                          travail.statut,
                           style: TextStyle(
                             color: AppCouleurs.gris,
-                            fontSize: 13,
+                            fontSize: 12,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: AppCouleurs.gris),
-                ],
-              ),
+              ],
             ),
+          ),
+
+          // Progression de la semaine
+          Carte(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Progression de la semaine',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                SizedBox(height: 12),
+                BarreProgression(pourcentage: calculerProgression()),
+              ],
+            ),
+          ),
+
+          // Prochain cours (carte violette comme dans le prototype)
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppCouleurs.violet,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Prochain cours',
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                SizedBox(height: 6),
+                if (session == null)
+                  Text(
+                    'Aucune session planifiée',
+                    style: TextStyle(color: Colors.white, fontSize: 16),
+                  )
+                else ...[
+                  Text(
+                    nomDuCours(session.coursId),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '${formaterHeure(session.date)} • ${session.duree} min • ${session.objectif}',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          SizedBox(height: 14),
+
+          // Recommandation du jour
+          Text(
+            tachesDuJour.isEmpty
+                ? 'Recommandation du jour : planifie ta prochaine révision'
+                : 'Recommandation du jour : ${tachesDuJour.first.titre}',
+            style: TextStyle(
+              color: AppCouleurs.gris,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
         ],
       ),
     );
