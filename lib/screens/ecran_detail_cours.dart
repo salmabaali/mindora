@@ -6,6 +6,8 @@ import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
 import '../widgets/barre_progression.dart';
+import 'ecran_travaux.dart';
+import 'ecran_detail_travail.dart';
 
 // Écran qui affiche le détail d'un cours
 class EcranDetailCours extends StatefulWidget {
@@ -34,6 +36,26 @@ class _EcranDetailCoursState extends State<EcranDetailCours> {
           .where((t) => t.coursId == widget.cours.id)
           .toList();
     });
+  }
+
+  // Ouvre l'écran de tous les travaux
+  Future<void> ouvrirTravaux() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => EcranTravaux()),
+    );
+    chargerTravaux();
+  }
+
+  // Ouvre le détail d'un travail
+  Future<void> ouvrirDetailTravail(Travail travail) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EcranDetailTravail(travail: travail),
+      ),
+    );
+    chargerTravaux();
   }
 
   @override
@@ -94,11 +116,21 @@ class _EcranDetailCoursState extends State<EcranDetailCours> {
             SizedBox(height: 10),
 
             // Travaux du cours
-            Text(
-              'Mes travaux',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Mes travaux',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                TextButton(
+                  onPressed: ouvrirTravaux,
+                  child: Text('Tous les travaux →'),
+                ),
+              ],
             ),
-            SizedBox(height: 10),
+            SizedBox(height: 6),
             if (travauxDuCours.isEmpty)
               Text(
                 'Aucun travail pour ce cours',
@@ -106,6 +138,7 @@ class _EcranDetailCoursState extends State<EcranDetailCours> {
               ),
             for (var travail in travauxDuCours)
               Carte(
+                onTap: () => ouvrirDetailTravail(travail),
                 child: Row(
                   children: [
                     Expanded(
@@ -118,6 +151,8 @@ class _EcranDetailCoursState extends State<EcranDetailCours> {
                       travail.statut,
                       style: TextStyle(color: AppCouleurs.gris, fontSize: 13),
                     ),
+                    SizedBox(width: 6),
+                    Icon(Icons.chevron_right, color: AppCouleurs.gris),
                   ],
                 ),
               ),
