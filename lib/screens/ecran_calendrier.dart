@@ -5,6 +5,7 @@ import '../models/session.dart';
 import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
+import 'ecran_planifier_session.dart';
 
 class EcranCalendrier extends StatefulWidget {
   const EcranCalendrier({super.key});
@@ -46,6 +47,25 @@ class _EcranCalendrierState extends State<EcranCalendrier> {
       listeSessions = sessions;
       listeCours = cours;
     });
+  }
+
+  // Ouvre le formulaire et ajoute la nouvelle session
+  Future<void> ajouterSession() async {
+    final nouvelleSession = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => EcranPlanifierSession()),
+    );
+
+    if (nouvelleSession != null) {
+      setState(() {
+        listeSessions.add(nouvelleSession);
+      });
+      await StockageService.sauvegarderSessions(listeSessions);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Session planifiée')));
+    }
   }
 
   // Trouve le nom d'un cours à partir de son id
@@ -157,9 +177,19 @@ class _EcranCalendrierState extends State<EcranCalendrier> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Mon calendrier',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Mon calendrier',
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: ajouterSession,
+                child: Text('+ Ajouter'),
+              ),
+            ],
           ),
           SizedBox(height: 16),
 
