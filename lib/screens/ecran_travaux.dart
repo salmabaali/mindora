@@ -4,6 +4,8 @@ import '../models/travail.dart';
 import '../services/stockage_service.dart';
 import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
+import 'ecran_formulaire_travail.dart';
+import 'ecran_detail_travail.dart';
 
 // Écran qui affiche la liste des travaux avec des filtres
 class EcranTravaux extends StatefulWidget {
@@ -30,6 +32,36 @@ class _EcranTravauxState extends State<EcranTravaux> {
     setState(() {
       listeTravaux = travaux;
     });
+  }
+
+  // Ouvre le formulaire et ajoute le nouveau travail
+  Future<void> ajouterTravail() async {
+    final nouveauTravail = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => EcranFormulaireTravail()),
+    );
+
+    if (nouveauTravail != null) {
+      setState(() {
+        listeTravaux.add(nouveauTravail);
+      });
+      await StockageService.sauvegarderTravaux(listeTravaux);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Travail ajouté')));
+    }
+  }
+
+  // Ouvre le détail puis recharge la liste au retour
+  Future<void> ouvrirDetail(Travail travail) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EcranDetailTravail(travail: travail),
+      ),
+    );
+    chargerTravaux();
   }
 
   // Couleur selon le statut du travail
@@ -66,6 +98,12 @@ class _EcranTravauxState extends State<EcranTravaux> {
 
     return Scaffold(
       appBar: AppBar(title: Text('Mes travaux')),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppCouleurs.violet,
+        foregroundColor: Colors.white,
+        onPressed: ajouterTravail,
+        child: Icon(Icons.add),
+      ),
       body: Padding(
         padding: EdgeInsets.all(20),
         child: Column(
@@ -103,6 +141,7 @@ class _EcranTravauxState extends State<EcranTravaux> {
                       itemBuilder: (context, index) {
                         final travail = travauxFiltres[index];
                         return Carte(
+                          onTap: () => ouvrirDetail(travail),
                           child: Row(
                             children: [
                               Expanded(
@@ -145,6 +184,11 @@ class _EcranTravauxState extends State<EcranTravaux> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
+                              ),
+                              SizedBox(width: 6),
+                              Icon(
+                                Icons.chevron_right,
+                                color: AppCouleurs.gris,
                               ),
                             ],
                           ),
