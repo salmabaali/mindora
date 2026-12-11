@@ -6,6 +6,7 @@ import '../models/cours.dart';
 import '../models/travail.dart';
 import '../models/session.dart';
 import '../models/objectif.dart';
+import '../models/utilisateur.dart';
 
 // Service qui sauvegarde et charge les données de l'application
 class StockageService {
@@ -15,6 +16,14 @@ class StockageService {
   static Future<void> initialiserDonnees() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool('donneesInitialisees') == true) return;
+
+    await sauvegarderUtilisateur(
+      Utilisateur(
+        nom: 'Salma Baali',
+        courriel: 'salma@gmail.com',
+        motDePasse: '123456',
+      ),
+    );
 
     await sauvegarderCours([
       Cours(
@@ -97,6 +106,31 @@ class StockageService {
     ]);
 
     await prefs.setBool('donneesInitialisees', true);
+  }
+
+  // ----- Utilisateur -----
+
+  static Future<Utilisateur?> chargerUtilisateur() async {
+    final prefs = await SharedPreferences.getInstance();
+    final texte = prefs.getString('utilisateur');
+    if (texte == null) return null;
+    return Utilisateur.fromMap(jsonDecode(texte));
+  }
+
+  static Future<void> sauvegarderUtilisateur(Utilisateur utilisateur) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('utilisateur', jsonEncode(utilisateur.toMap()));
+  }
+
+  // Garde en mémoire si l'utilisateur est connecté
+  static Future<bool> estConnecte() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('connecte') ?? false;
+  }
+
+  static Future<void> changerConnexion(bool connecte) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('connecte', connecte);
   }
 
   // ----- Cours -----
