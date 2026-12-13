@@ -117,6 +117,38 @@ class _EcranObjectifsState extends State<EcranObjectifs> {
     }
   }
 
+  // Demande une confirmation puis supprime l'objectif
+  Future<void> supprimerObjectif(Objectif objectif) async {
+    final confirmation = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Supprimer l’objectif'),
+        content: Text('Voulez-vous vraiment supprimer « ${objectif.titre} » ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Supprimer', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmation == true) {
+      setState(() {
+        listeObjectifs.removeWhere((o) => o.id == objectif.id);
+      });
+      await StockageService.sauvegarderObjectifs(listeObjectifs);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Objectif supprimé')));
+    }
+  }
+
   int nombreTermines() {
     return listeObjectifs.where((o) => o.termine).length;
   }
@@ -229,6 +261,11 @@ class _EcranObjectifsState extends State<EcranObjectifs> {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.delete_outline, color: Colors.red),
+                    tooltip: 'Supprimer',
+                    onPressed: () => supprimerObjectif(objectif),
                   ),
                 ],
               ),
