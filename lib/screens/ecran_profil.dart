@@ -6,6 +6,7 @@ import '../theme/app_couleurs.dart';
 import '../widgets/carte.dart';
 import 'ecran_travaux.dart';
 import 'ecran_objectifs.dart';
+import 'ecran_modifier_profil.dart';
 
 class EcranProfil extends StatefulWidget {
   const EcranProfil({super.key});
@@ -46,6 +47,16 @@ class _EcranProfilState extends State<EcranProfil> {
       MaterialPageRoute(builder: (context) => ecran),
     );
     chargerDonnees();
+  }
+
+  // Ouvre le formulaire de modification du profil
+  void modifierProfil() {
+    if (utilisateur == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Aucun compte trouvé')));
+      return;
+    }
+    ouvrir(EcranModifierProfil(utilisateur: utilisateur!));
   }
 
   // Initiales du nom pour l'avatar (ex. : Salma Baali -> SB)
@@ -121,6 +132,12 @@ class _EcranProfilState extends State<EcranProfil> {
               color: AppCouleurs.violet,
               fontWeight: FontWeight.w600,
             ),
+          ),
+          SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: modifierProfil,
+            icon: Icon(Icons.edit_outlined),
+            label: Text('Modifier le profil'),
           ),
           SizedBox(height: 20),
 
