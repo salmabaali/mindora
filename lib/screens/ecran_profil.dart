@@ -7,6 +7,7 @@ import '../widgets/carte.dart';
 import 'ecran_travaux.dart';
 import 'ecran_objectifs.dart';
 import 'ecran_modifier_profil.dart';
+import 'ecran_connexion.dart';
 
 class EcranProfil extends StatefulWidget {
   const EcranProfil({super.key});
@@ -57,6 +58,38 @@ class _EcranProfilState extends State<EcranProfil> {
       return;
     }
     ouvrir(EcranModifierProfil(utilisateur: utilisateur!));
+  }
+
+  // Demande une confirmation puis revient à l'écran de connexion
+  Future<void> seDeconnecter() async {
+    final confirmation = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Se déconnecter'),
+        content: Text('Voulez-vous vraiment vous déconnecter ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Se déconnecter', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmation == true) {
+      await StockageService.changerConnexion(false);
+
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => EcranConnexion()),
+        (route) => false,
+      );
+    }
   }
 
   // Initiales du nom pour l'avatar (ex. : Salma Baali -> SB)
@@ -182,6 +215,26 @@ class _EcranProfilState extends State<EcranProfil> {
                   ),
                 ),
                 Icon(Icons.chevron_right, color: AppCouleurs.gris),
+              ],
+            ),
+          ),
+
+          // Déconnexion
+          Carte(
+            onTap: seDeconnecter,
+            child: Row(
+              children: [
+                Icon(Icons.logout, color: Colors.red),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Se déconnecter',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.red,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
